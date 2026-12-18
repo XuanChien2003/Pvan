@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Sơ đồ dự án</title>
+  <meta name="description" content="Sơ đồ kiến trúc tương tác của hai dự án: Photobooth và RRMS (Rental Room Management System).">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23020617'/%3E%3Crect x='6' y='7' width='9' height='7' rx='2' fill='none' stroke='%2322d3ee' stroke-width='2'/%3E%3Crect x='17' y='18' width='9' height='7' rx='2' fill='none' stroke='%2334d399' stroke-width='2'/%3E%3Cpath d='M10.5 14v7.5H17' fill='none' stroke='%2394a3b8' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="prefetch" href="photobooth.html">
+  <link rel="prefetch" href="rrms-architecture.html">
+  <link rel="prefetch" href="rrms-business-flow.html">
+  <script>
+    // Same theme source as the diagrams, resolved before first paint.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('archify-theme'); } catch (_) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    :root {
+      --bar-h: 52px;
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #020617;
+      --surface: #0b1222;
+      --surface-hover: #111a2e;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --accent: #22d3ee;
+      --accent-ink: #022c36;
+      --tab-active: #1e293b;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-hover: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #cbd5e1;
+      --text: #111827;
+      --text-muted: #5b6474;
+      --text-faint: #8a93a3;
+      --accent: #0e7490;
+      --accent-ink: #ffffff;
+      --tab-active: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ---------- Top bar ---------- */
+    .bar {
+      flex: 0 0 var(--bar-h);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: relative;
+      z-index: 2;
+    }
+    .brand {
+      font-weight: 650;
+      font-size: 15px;
+      text-decoration: none;
+      white-space: nowrap;
+      padding: 6px 8px;
+      margin-left: -8px;
+      border-radius: 6px;
+    }
+    .brand:hover { background: var(--surface-hover); }
+    .brand-short { display: none; }
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      flex: none;
+    }
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 6px 0 8px;
+      white-space: nowrap;
+    }
+    .tab {
+      font-size: 13.5px;
+      text-decoration: none;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: color .15s, background-color .15s;
+    }
+    .tab:hover { color: var(--text); background: var(--surface-hover); }
+    .tab.is-active {
+      color: var(--text);
+      background: var(--tab-active);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    .open-link {
+      margin-left: auto;
+      flex: none;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .open-link:hover { color: var(--text); background: var(--surface-hover); }
+    .open-link[hidden] { display: none; }
+
+    /* Loading bar under the top bar */
+    .bar::after {
+      content: "";
+      position: absolute;
+      left: 0; bottom: -1px;
+      height: 2px;
+      width: 0;
+      background: var(--accent);
+      opacity: 0;
+    }
+    body[data-loading] .bar::after {
+      opacity: 1;
+      animation: load 1.6s cubic-bezier(.2,.7,.3,1) forwards;
+    }
+    @keyframes load { from { width: 0; } to { width: 85%; } }
+
+    /* ---------- Views ---------- */
+    main { flex: 1 1 auto; min-height: 0; position: relative; }
+    .stage { position: absolute; inset: 0; display: none; }
+    .stage-note {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      color: var(--text-faint);
+      font-size: 14px;
+    }
+    #frame {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      border: 0;
+      display: block;
+      background: transparent;
+    }
+    body[data-view="diagram"] .stage { display: block; }
+    body[data-view="diagram"] .overview { display: none; }
+
+    .overview {
+      height: 100%;
+      overflow-y: auto;
+      padding: 56px 24px 72px;
+    }
+    .overview-inner { max-width: 1040px; margin: 0 auto; }
+    .overview h1 {
+      font-size: clamp(26px, 3.2vw, 34px);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      margin: 0 0 12px;
+      font-weight: 700;
+    }
+    .lede {
+      margin: 0 0 40px;
+      max-width: 62ch;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .project {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .project h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .kicker {
+      margin: 4px 0 14px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .desc {
+      margin: 0 0 16px;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 22px;
+      padding: 0;
+      list-style: none;
+    }
+    .stack li {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 7px;
+    }
+    .diagrams { display: grid; gap: 8px; }
+    .diagram-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color .15s, background-color .15s;
+    }
+    .diagram-link:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .diagram-link .label { display: grid; gap: 2px; min-width: 0; }
+    .diagram-link strong { font-size: 15px; font-weight: 600; }
+    .diagram-link small {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-faint);
+    }
+    .diagram-link .arrow {
+      margin-left: auto;
+      color: var(--text-faint);
+      transition: transform .15s, color .15s;
+    }
+    .diagram-link:hover .arrow { color: var(--accent); transform: translateX(3px); }
+
+    @media (max-width: 640px) {
+      .bar { gap: 8px; padding: 0 10px; }
+      .brand { font-size: 13.5px; margin-left: 0; padding: 6px 4px; }
+      .brand .brand-long { display: none; }
+      .brand .brand-short { display: inline; }
+      .open-link { display: none; }
+      .overview { padding: 32px 16px 48px; }
+      .project { padding: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body data-view="overview">
+  <header class="bar">
+    <a class="brand" href="#"><span class="brand-long">Sơ đồ dự án</span><span class="brand-short">Dự án</span></a>
+    <nav class="tabs" aria-label="Chọn sơ đồ">
+      <div class="tab-group" role="group" aria-label="Photobooth">
+        <span class="group-label" aria-hidden="true">Photobooth</span>
+        <a class="tab" href="#photobooth" data-key="photobooth">Kiến trúc</a>
+      </div>
+      <div class="tab-group" role="group" aria-label="RRMS">
+        <span class="group-label" aria-hidden="true">RRMS</span>
+        <a class="tab" href="#rrms-architecture" data-key="rrms-architecture">Kiến trúc</a>
+        <a class="tab" href="#rrms-business-flow" data-key="rrms-business-flow">Luồng nghiệp vụ</a>
+      </div>
+    </nav>
+    <a class="open-link" id="open-link" href="#" target="_blank" rel="noopener" hidden>Mở toàn trang ↗</a>
+  </header>
+
+  <main>
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-inner">
+        <h1 id="overview-title">Sơ đồ kiến trúc dự án</h1>
+        <p class="lede">Hai dự án, ba sơ đồ tương tác. Trong mỗi sơ đồ, bấm vào một khối để xem vai trò của nó và các luồng dữ liệu đi qua.</p>
+
+        <div class="projects">
+          <article class="project">
+            <h2>Photobooth</h2>
+            <p class="kicker">Hệ thống phòng chụp ảnh tự phục vụ</p>
+            <p class="desc">Ảnh đi từ máy ảnh Fujifilm trong phòng chụp, qua máy kiosk chạy Chrome, lên Cloudflare R2, rồi tới album trên điện thoại khách, màn hình chiếu và máy in ở quầy.</p>
+            <ul class="stack" aria-label="Công nghệ">
+              <li>Express 5</li>
+              <li>MongoDB Atlas</li>
+              <li>Cloudflare Worker</li>
+              <li>Cloudflare R2</li>
+              <li>File System Access API</li>
+              <li>Máy in DNP RX1 / DS820</li>
+            </ul>
+            <div class="diagrams">
+              <a class="diagram-link" href="#photobooth">
+                <span class="label">
+                  <strong>Đường đi của ảnh từ phòng chụp tới khách</strong>
+                  <small>Sơ đồ kiến trúc</small>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="project">
+            <h2>RRMS</h2>
+            <p class="kicker">Rental Room Management System — quản lý phòng trọ</p>
+            <p class="desc">Nền tảng cho admin, chủ trọ/staff và người thuê: tòa nhà, phòng, hợp đồng, hóa đơn tháng, gói dịch vụ, eKYC căn cước và thanh toán VNPay, trên web và app mobile.</p>
+            <ul class="stack" aria-label="Công nghệ">
+              <li>React + Vite</li>
+              <li>React Native (Expo)</li>
+              <li>Node.js · Express</li>
+              <li>MongoDB</li>
+              <li>Socket.IO</li>
+              <li>VNPay</li>
+              <li>FPT.AI eKYC</li>
+              <li>Gemini</li>
+            </ul>
+            <div class="diagrams">
+              <a class="diagram-link" href="#rrms-architecture">
+                <span class="label">
+                  <strong>Kiến trúc &amp; luồng tổng thể</strong>
+                  <small>Sơ đồ kiến trúc</small>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+              <a class="diagram-link" href="#rrms-business-flow">
+                <span class="label">
+                  <strong>Luồng nghiệp vụ thuê phòng end-to-end</strong>
+                  <small>Sơ đồ tuần tự</small>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <div class="stage">
+      <div class="stage-note">Đang tải sơ đồ…</div>
+      <iframe id="frame" title="Sơ đồ dự án" allow="fullscreen; clipboard-write"></iframe>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var PAGES = {
+        'photobooth':         { file: 'photobooth.html',         title: 'Photobooth — Kiến trúc' },
+        'rrms-architecture':  { file: 'rrms-architecture.html',  title: 'RRMS — Kiến trúc tổng thể' },
+        'rrms-business-flow': { file: 'rrms-business-flow.html', title: 'RRMS — Luồng nghiệp vụ' }
+      };
+      var BASE_TITLE = 'Sơ đồ dự án';
+      var body = document.body;
+      var frame = document.getElementById('frame');
+      var openLink = document.getElementById('open-link');
+      var frameKey = null;      // diagram the iframe shows (or is loading)
+      var themeObserver = null;
+
+      function keyFromHash() {
+        var k = decodeURIComponent(location.hash.replace(/^#/, ''));
+        return Object.prototype.hasOwnProperty.call(PAGES, k) ? k : null;
+      }
+
+      // Diagrams link to each other (drill-down, "back to parent"), so the
+      // iframe can change page on its own: read which page it is showing.
+      function frameInfo() {
+        try {
+          var loc = frame.contentWindow.location;
+          var name = (loc.pathname.split('/').pop() || '').replace(/\.html$/, '');
+          if (!Object.prototype.hasOwnProperty.call(PAGES, name)) return null;
+          return { key: name, href: loc.href };
+        } catch (_) {
+          return null; // file:// in some browsers: no access, fall back to hash only
+        }
+      }
+
+      function render(key) {
+        Array.prototype.forEach.call(document.querySelectorAll('.tab[data-key]'), function (a) {
+          var on = a.getAttribute('data-key') === key;
+          a.classList.toggle('is-active', on);
+          if (on) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+        body.setAttribute('data-view', key ? 'diagram' : 'overview');
+        document.title = key ? PAGES[key].title + ' · ' + BASE_TITLE : BASE_TITLE;
+        openLink.hidden = !key;
+        if (key) {
+          var info = frameInfo();
+          openLink.href = info && info.key === key ? info.href : PAGES[key].file;
+        }
+      }
+
+      function load(key) {
+        frameKey = key;
+        body.setAttribute('data-loading', '');
+        var url = new URL(PAGES[key].file, location.href).href;
+        try {
+          // replace() keeps tab switches out of the back-button history;
+          // the hash change already records them.
+          frame.contentWindow.location.replace(url);
+        } catch (_) {
+          frame.src = url;
+        }
+      }
+
+      function route() {
+        var key = keyFromHash();
+        if (key && key !== frameKey) load(key);
+        render(key);
+        if (!key) {
+          var overview = document.querySelector('.overview');
+          if (overview) overview.scrollTop = 0;
+        }
+      }
+
+      function applyTheme(t) {
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      }
+
+      frame.addEventListener('load', function () {
+        body.removeAttribute('data-loading');
+        var info = frameInfo();
+        if (!info) return;
+        frameKey = info.key;
+        // Follow navigation that happened inside the diagram.
+        if (keyFromHash() && keyFromHash() !== info.key) {
+          history.replaceState(null, '', '#' + info.key);
+        }
+        if (keyFromHash()) render(info.key);
+
+        // Mirror the diagram's light/dark toggle onto the top bar.
+        try {
+          var root = frame.contentWindow.document.documentElement;
+          applyTheme(root.getAttribute('data-theme'));
+          if (themeObserver) themeObserver.disconnect();
+          themeObserver = new MutationObserver(function () {
+            applyTheme(root.getAttribute('data-theme'));
+          });
+          themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+        } catch (_) {}
+      });
+
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'archify-theme') applyTheme(e.newValue);
+      });
+
+      window.addEventListener('hashchange', route);
+      route();
+    })();
+  </script>
+</body>
+</html>
